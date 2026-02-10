@@ -1,5 +1,4 @@
-# Copyright 2025 kiki!!
-# Licensed under the Apache License, Version 2.0
+
 
 """
 Qwen3-VL with Hierarchical Sparse Attention (HSA) for Ultra-High Resolution Images.
