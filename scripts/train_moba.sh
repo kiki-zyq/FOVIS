@@ -2,18 +2,17 @@
 
 # bash scripts/train_moba.sh
 
-export CUDA_VISIBLE_DEVICES=0,1
-NUM_GPUS=2
-
+export CUDA_VISIBLE_DEVICES=0,1,2,3
+NUM_GPUS=4
 
 MODEL_PATH="Qwen/Qwen3-VL-2B-Instruct"
 DATASET="geollava"
-OUTPUT_DIR="./output/qwen3vl-moba-geollava-$(date +%Y%m%d_%H%M%S)"
+OUTPUT_DIR="./output/qwen3vl-moba-geollava"
 
 BATCH_SIZE_PER_GPU=1
 GRAD_ACCUM_STEPS=4
 LEARNING_RATE=2e-5
-NUM_EPOCHS=1
+NUM_EPOCHS=3
 MAX_LENGTH=16384
 max_pixels=16777216
 
@@ -21,12 +20,18 @@ USE_MOBA=true
 MOBA_CHUNK_SIZE=256
 MOBA_TOPK=8
 
+
+LORA_ENABLE=true
+LORA_R=64
+LORA_ALPHA=128
+LORA_DROPOUT=0.05
+
 export WANDB_PROJECT="qwen3vl-moba-geollava"
-export WANDB_RUN_NAME="moba-2gpu-cs${MOBA_CHUNK_SIZE}-k${MOBA_TOPK}"
+export WANDB_RUN_NAME="moba-4gpu-cs${MOBA_CHUNK_SIZE}-k${MOBA_TOPK}"
 EFFECTIVE_BATCH=$((NUM_GPUS * BATCH_SIZE_PER_GPU * GRAD_ACCUM_STEPS))
 
 echo "================================================"
-echo "Training Qwen3-VL with MoBA on GeoLLaVA (2 GPU)"
+echo "Training Qwen3-VL with MoBA on GeoLLaVA (4 GPU)"
 echo "================================================"
 echo "Model: $MODEL_PATH"
 echo "Dataset: $DATASET"
@@ -36,6 +41,7 @@ echo "Batch per GPU: $BATCH_SIZE_PER_GPU"
 echo "Gradient accumulation: $GRAD_ACCUM_STEPS"
 echo "Effective batch size: $EFFECTIVE_BATCH"
 echo "MoBA: chunk_size=$MOBA_CHUNK_SIZE, topk=$MOBA_TOPK"
+echo "LoRA: r=$LORA_R, alpha=$LORA_ALPHA, dropout=$LORA_DROPOUT"
 echo "================================================"
 
 deepspeed --num_gpus=$NUM_GPUS train_qwen.py \
@@ -53,7 +59,7 @@ deepspeed --num_gpus=$NUM_GPUS train_qwen.py \
     --eval_strategy "no" \
     --save_strategy "steps" \
     --save_steps 500 \
-    --save_total_limit 3 \
+    --save_total_limit 1 \
     --learning_rate $LEARNING_RATE \
     --weight_decay 0.0 \
     --warmup_ratio 0.03 \
@@ -66,6 +72,8 @@ deepspeed --num_gpus=$NUM_GPUS train_qwen.py \
     --tune_mm_vision False \
     --tune_mm_mlp False \
     --tune_mm_llm True \
-    --lora_enable False \
+    --lora_enable $LORA_ENABLE \
+    --lora_r $LORA_R \
+    --lora_alpha $LORA_ALPHA \
+    --lora_dropout $LORA_DROPOUT \
     --max_pixels $max_pixels
-
