@@ -27,7 +27,7 @@ from qwenvl.train.argument import (
 from transformers import AutoProcessor, Trainer
 
 from moba import register_moba, patch_qwen3vl_model, MoBAConfig
-
+from transformers.trainer_utils import get_last_checkpoint
 local_rank = None
 
 
@@ -201,9 +201,13 @@ def train():
         **data_module
     )
 
-    if list(pathlib.Path(training_args.output_dir).glob("checkpoint-*")):
-        logging.info("Checkpoint found, resuming training")
-        trainer.train(resume_from_checkpoint=True)
+    last_checkpoint = None
+    if os.path.isdir(training_args.output_dir):
+        last_checkpoint = get_last_checkpoint(training_args.output_dir)
+
+    if last_checkpoint:
+        logging.info(f"Resuming from checkpoint: {last_checkpoint}")
+        trainer.train(resume_from_checkpoint=last_checkpoint)
     else:
         trainer.train()
 
