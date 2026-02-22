@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# bash scripts/train_moba.sh
+
+export CUDA_VISIBLE_DEVICES=0,1
+NUM_GPUS=2
+
+
+MODEL_PATH="Qwen/Qwen3-VL-2B-Instruct"
+DATASET="geollava"
+OUTPUT_DIR="./output/qwen3vl-moba-geollava-$(date +%Y%m%d_%H%M%S)"
+
+BATCH_SIZE_PER_GPU=1
+GRAD_ACCUM_STEPS=4
+LEARNING_RATE=2e-5
+NUM_EPOCHS=1
+MAX_LENGTH=16384
+max_pixels=16777216
+
+USE_MOBA=true
+MOBA_CHUNK_SIZE=256
+MOBA_TOPK=8
+
+export WANDB_PROJECT="qwen3vl-moba-geollava"
+export WANDB_RUN_NAME="moba-2gpu-cs${MOBA_CHUNK_SIZE}-k${MOBA_TOPK}"
+EFFECTIVE_BATCH=$((NUM_GPUS * BATCH_SIZE_PER_GPU * GRAD_ACCUM_STEPS))
+
+echo "================================================"
+echo "Training Qwen3-VL with MoBA on GeoLLaVA (2 GPU)"
+echo "================================================"
+echo "Model: $MODEL_PATH"
+echo "Dataset: $DATASET"
+echo "Output: $OUTPUT_DIR"
+echo "GPUs: $NUM_GPUS"
+echo "Batch per GPU: $BATCH_SIZE_PER_GPU"
+echo "Gradient accumulation: $GRAD_ACCUM_STEPS"
+echo "Effective batch size: $EFFECTIVE_BATCH"
+echo "MoBA: chunk_size=$MOBA_CHUNK_SIZE, topk=$MOBA_TOPK"
+echo "================================================"
+
+deepspeed --num_gpus=$NUM_GPUS train_qwen.py \
+    --deepspeed ./scripts/zero2.json \
+    --model_name_or_path $MODEL_PATH \
+    --dataset_use $DATASET \
+    --output_dir $OUTPUT_DIR \
+    --use_moba $USE_MOBA \
+    --moba_chunk_size $MOBA_CHUNK_SIZE \
+    --moba_topk $MOBA_TOPK \
+    --bf16 True \
+    --num_train_epochs $NUM_EPOCHS \
+    --per_device_train_batch_size $BATCH_SIZE_PER_GPU \
+    --gradient_accumulation_steps $GRAD_ACCUM_STEPS \
+    --eval_strategy "no" \
+    --save_strategy "steps" \
+    --save_steps 500 \
+    --save_total_limit 3 \
+    --learning_rate $LEARNING_RATE \
+    --weight_decay 0.0 \
+    --warmup_ratio 0.03 \
+    --lr_scheduler_type "cosine" \
+    --logging_steps 10 \
+    --model_max_length $MAX_LENGTH \
+    --gradient_checkpointing True \
+    --dataloader_num_workers 4 \
+    --report_to wandb \
+    --tune_mm_vision False \
+    --tune_mm_mlp False \
+    --tune_mm_llm True \
+    --lora_enable False \
+    --max_pixels $max_pixels
+
