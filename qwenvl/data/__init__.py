@@ -1,8 +1,8 @@
 import re
 
 GEOLLAVA = {
-    "annotation_path": "/home/u2023312303/XLRS/data/GeoLLaVA-Data/geollava_raw_format/ft3_whole_shuffle.json",
-    "data_path": "/home/u2023312303/XLRS/data/GeoLLaVA-Data/geollava_raw_format/jpg_images",
+    "annotation_path": "",
+    "data_path": "",
 }
 CAMBRIAN_737K = {
     "annotation_path": "PATH_TO_CAMBRIAN_737K_ANNOTATION",
