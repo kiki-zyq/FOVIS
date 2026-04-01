@@ -1,4 +1,5 @@
 import torch
+import torch.nn.functional as F
 
 from flash_attn import flash_attn_varlen_func
 from flash_attn.flash_attn_interface import (
@@ -395,17 +396,24 @@ def moba_attn_varlen(
     moba_chunk_size: int,
     moba_topk: int,
     visual_pos_mask_packed: torch.Tensor = None,
+    q_gate: torch.Tensor = None,
+    k_gate: torch.Tensor = None,
 ) -> torch.Tensor:
     """MoBA attention with visual-aware chunking and GQA support.
 
     Args:
-        q:                      [seqlen, num_q_heads,  head_dim]
-        k/v:                    [seqlen, num_kv_heads, head_dim]
+        q:                      [seqlen, num_q_heads,  head_dim]  post-RoPE
+        k/v:                    [seqlen, num_kv_heads, head_dim]  post-RoPE
         cu_seqlens:             Cumulative sequence lengths (flash-attn format).
         max_seqlen:             Maximum sequence length in the batch.
         moba_chunk_size:        Upper bound on chunk size.
         moba_topk:              Chunks each query attends to (including the causal tail chunk).
         visual_pos_mask_packed: [seqlen] bool, True = visual token. None = text-only.
+        q_gate:                 [seqlen, num_q_heads,  head_dim]  pre-RoPE query for gate.
+                                If None, falls back to post-RoPE q (biased but still works).
+        k_gate:                 [seqlen, num_kv_heads, head_dim]  pre-RoPE key for gate.
+                                If None, falls back to post-RoPE k (biased).
+
     """
     seqlen, num_q_heads, head_dim = q.shape
     num_kv_heads = k.shape[1]
@@ -442,9 +450,12 @@ def moba_attn_varlen(
     filtered_kv           = kv.index_select(0, flat_filtered_indices)  # [T, 2, num_kv_heads, D]
     total_filtered_tokens = int(filtered_sizes.sum().item())
 
-    # Gate: average key per chunk at kv-head level, expand to q_heads
-    filtered_k = filtered_kv[:, 0].float()  # [T, num_kv_heads, D]
+    k_for_gate = (k_gate if k_gate is not None else k).float()  # [S, H_k, D]
+    q_for_gate = (q_gate if q_gate is not None else q).float()  # [S, H_q, D]
 
+    filtered_k_gate = k_for_gate.index_select(0, flat_filtered_indices)  # [T, H_k, D]
+
+    # Average pre-RoPE key per chunk, per kv-head.
     key_gate_weight = torch.zeros(
         num_filtered_chunk, num_kv_heads, head_dim,
         dtype=torch.float32, device=q.device,
@@ -452,16 +463,21 @@ def moba_attn_varlen(
     key_gate_weight.view(num_filtered_chunk, -1).index_add_(
         0,
         chunk_idx_per_tok.long(),
-        filtered_k.view(total_filtered_tokens, -1),
+        filtered_k_gate.view(total_filtered_tokens, -1),
     )
     key_gate_weight = key_gate_weight / filtered_sizes.view(-1, 1, 1).float()
-    key_gate_weight = key_gate_weight.type_as(k)
+    # key_gate_weight: [V, H_k, D]  — semantic centroid of each chunk, no positional bias
 
-    key_gate_weight_expanded = key_gate_weight.repeat_interleave(q_per_kv, dim=1)  # [V, num_q_heads, D]
+    # L2-normalise both centroid keys and queries so the einsum gives cosine sim.
+    key_gate_normed = F.normalize(key_gate_weight, dim=-1)                          # [V, H_k, D]
+    key_gate_expanded = key_gate_normed.repeat_interleave(q_per_kv, dim=1)          # [V, H_q, D]
+    q_gate_normed   = F.normalize(q_for_gate, dim=-1)                               # [S, H_q, D]
 
-    q_fp = q.float()
-    gate = torch.einsum("nhd,shd->nhs", key_gate_weight_expanded.float(), q_fp)
-    q    = q_fp.type_as(k)
+    # gate[v, h, s] = cosine_sim(chunk_v_head_h_centroid, query_s_head_h)  ∈ [-1, 1]
+    gate = torch.einsum("nhd,shd->nhs", key_gate_expanded, q_gate_normed)
+
+    # Cast post-RoPE q to working dtype for use in the actual attention later.
+    q = q.float().type_as(k)
 
     gate_seq_idx = torch.arange(0, seqlen, device=q.device, dtype=torch.int32)[
         None, :
@@ -493,6 +509,7 @@ def moba_attn_varlen(
     q_head_offsets = torch.arange(q_per_kv, device=q.device)
     q_head_indices = q_head_start[:, None] + q_head_offsets[None, :]      # [M, q_per_kv]
 
+    # moba_q uses post-RoPE q so that the cross-chunk attention is position-aware.
     moba_q = q[act_seq_idx[:, None], q_head_indices, :]                   # [M, q_per_kv, D]
 
     moba_seqlen_q = expert_active_flat.sum(dim=-1)                        # [V * num_kv_heads]
