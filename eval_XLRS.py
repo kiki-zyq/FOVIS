@@ -78,8 +78,6 @@ def extract_answer(text: str) -> str:
 def extract_multi_answers(text: str) -> set:
     text = text.strip().upper()
     letters = set(re.findall(r'\b([A-D])\b', text))
-    if not letters:
-        letters = set(c for c in text if c in "ABCD")
     return letters
 
 
