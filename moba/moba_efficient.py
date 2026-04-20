@@ -193,6 +193,56 @@ def _build_moba_kv_varlen(
     return moba_kv, expert_sizes
 
 
+def _compute_text_guided_chunk_importance(
+    gate: torch.Tensor,
+    visual_pos_mask_packed: torch.Tensor,
+    gate_inf_mask: torch.Tensor,
+):
+    """Compute per-chunk importance scores from text queries' gate values.
+
+    After gate_inf_mask has been applied, text query positions that can legally
+    attend to a given chunk already have valid (non -inf) gate scores.  We
+    aggregate those scores to measure "how much the user's question cares about
+    each chunk", then return a bonus that will be added to visual query
+    positions' gate scores so that visual queries preferentially route to the
+    chunks the text cares about.
+
+    Args:
+        gate:                   [V, num_q_heads, S]  gate scores (after inf masking)
+        visual_pos_mask_packed: [S] bool, True = visual token
+        gate_inf_mask:          [V, S] bool, True = masked (invalid) position
+
+    Returns:
+        chunk_importance: [V, num_q_heads]  mean gate score from text queries
+                          per chunk.  Returns None if there are no valid
+                          text-query–chunk pairs.
+    """
+    text_positions = ~visual_pos_mask_packed                        # [S]
+
+    # valid_text_mask[v, s] = True iff position s is a text token AND chunk v
+    # is not masked out for position s (i.e. s can legally attend to chunk v).
+    valid_text_mask = text_positions.unsqueeze(0) & ~gate_inf_mask  # [V, S]
+
+    # Count how many valid text queries each chunk has.
+    valid_counts = valid_text_mask.sum(dim=-1).float()              # [V]
+
+    if (valid_counts == 0).all():
+        return None
+
+    # Sum gate scores over valid text positions for each chunk and head.
+    # gate: [V, H, S], valid_text_mask: [V, S] -> expand to [V, H, S]
+    masked_gate = gate.masked_fill(
+        ~valid_text_mask.unsqueeze(1), 0.0
+    )                                                               # [V, H, S]
+    gate_sum = masked_gate.sum(dim=-1)                              # [V, H]
+
+    # Avoid division by zero for chunks with no valid text queries.
+    safe_counts = valid_counts.clamp(min=1.0).unsqueeze(-1)         # [V, 1]
+    chunk_importance = gate_sum / safe_counts                       # [V, H]
+
+    return chunk_importance
+
+
 class MixedAttention(torch.autograd.Function):
 
     @staticmethod
@@ -214,7 +264,7 @@ class MixedAttention(torch.autograd.Function):
         ctx.max_seqlen_k  = max_seqlen_k
         ctx.softmax_scale = softmax_scale = q.shape[-1] ** (-0.5)
 
-        _, _, _, _, self_attn_out_sh, self_attn_lse_hs, _, _ = (
+        self_attn_out_sh, self_attn_lse_hs, _, _ = (
             _flash_attn_varlen_forward(
                 q=q,
                 k=k,
@@ -230,7 +280,7 @@ class MixedAttention(torch.autograd.Function):
         )
 
         # moba_q [M, q_per_kv, D]; moba_kv [:, 0/1] [N, 1, D] broadcast to q_per_kv heads
-        _, _, _, _, moba_attn_out, moba_attn_lse_hs, _, _ = _flash_attn_varlen_forward(
+        moba_attn_out, moba_attn_lse_hs, _, _ = _flash_attn_varlen_forward(
             q=moba_q,
             k=moba_kv[:, 0],
             v=moba_kv[:, 1],
@@ -398,8 +448,17 @@ def moba_attn_varlen(
     visual_pos_mask_packed: torch.Tensor = None,
     q_gate: torch.Tensor = None,
     k_gate: torch.Tensor = None,
+    text_guide_alpha: float = 0.3,
 ) -> torch.Tensor:
-    """MoBA attention with visual-aware chunking and GQA support.
+    """MoBA attention with visual-aware chunking, GQA support, and
+    text-guided visual query routing.
+
+    The text-guide mechanism works as follows: after computing the gate scores
+    and applying the causal inf-mask, we look at how much the text queries
+    (i.e. the user's question) care about each visual chunk.  That
+    per-chunk importance score is then added as a bonus to the gate scores of
+    visual query positions, so that visual queries preferentially route to
+    the visual chunks that the user's question is interested in.
 
     Args:
         q:                      [seqlen, num_q_heads,  head_dim]  post-RoPE
@@ -413,7 +472,8 @@ def moba_attn_varlen(
                                 If None, falls back to post-RoPE q (biased but still works).
         k_gate:                 [seqlen, num_kv_heads, head_dim]  pre-RoPE key for gate.
                                 If None, falls back to post-RoPE k (biased).
-
+        text_guide_alpha:       Strength of the text-guided bonus added to visual query
+                                gate scores.  0 disables the mechanism.  Default 0.3.
     """
     seqlen, num_q_heads, head_dim = q.shape
     num_kv_heads = k.shape[1]
@@ -466,7 +526,7 @@ def moba_attn_varlen(
         filtered_k_gate.view(total_filtered_tokens, -1),
     )
     key_gate_weight = key_gate_weight / filtered_sizes.view(-1, 1, 1).float()
-    # key_gate_weight: [V, H_k, D]  — semantic centroid of each chunk, no positional bias
+    # key_gate_weight: [V, H_k, D]  — semantic centroid of each chunk
 
     # L2-normalise both centroid keys and queries so the einsum gives cosine sim.
     key_gate_normed = F.normalize(key_gate_weight, dim=-1)                          # [V, H_k, D]
@@ -479,6 +539,8 @@ def moba_attn_varlen(
     # Cast post-RoPE q to working dtype for use in the actual attention later.
     q = q.float().type_as(k)
 
+    # --- Causal inf-mask: a query can only attend to chunks that end before it,
+    #     and that belong to the same batch. ---
     gate_seq_idx = torch.arange(0, seqlen, device=q.device, dtype=torch.int32)[
         None, :
     ].expand(num_filtered_chunk, -1)
@@ -488,6 +550,40 @@ def moba_attn_varlen(
 
     gate.masked_fill_(gate_inf_mask.unsqueeze(1), -float("inf"))
 
+    # =====================================================================
+    # Text-guided visual query routing
+    # =====================================================================
+    # After the causal inf-mask, text queries already have valid gate scores
+    # for the visual chunks they can see.  We aggregate those scores to
+    # measure "how important is each chunk from the user's question's
+    # perspective", then add that as a bonus to visual query positions so
+    # they preferentially route to the chunks the question cares about.
+    # =====================================================================
+    if (
+        visual_pos_mask_packed is not None
+        and text_guide_alpha > 0.0
+        and visual_pos_mask_packed.any()
+        and (~visual_pos_mask_packed).any()
+    ):
+        chunk_importance = _compute_text_guided_chunk_importance(
+            gate, visual_pos_mask_packed, gate_inf_mask,
+        )
+        if chunk_importance is not None:
+            # chunk_importance: [V, H_q]
+            # Only boost visual query positions.
+            visual_positions = visual_pos_mask_packed                        # [S] bool
+            # gate[:, :, visual_positions] shape: [V, H_q, num_visual]
+            # chunk_importance.unsqueeze(-1) shape: [V, H_q, 1] -> broadcast
+            #
+            # We also need to respect the inf-mask: only add the bonus where
+            # the gate is not already -inf (i.e. the visual query can legally
+            # attend to the chunk).
+            vis_gate = gate[:, :, visual_positions]                         # [V, H_q, n_vis]
+            valid_mask = ~vis_gate.isinf()                                  # [V, H_q, n_vis]
+            bonus = chunk_importance.unsqueeze(-1) * text_guide_alpha       # [V, H_q, 1]
+            gate[:, :, visual_positions] += bonus * valid_mask.float()
+
+    # --- Top-k selection ---
     _, gate_top_k_idx = torch.topk(gate, k=moba_topk, dim=0, largest=True, sorted=False)
     gate_mask         = torch.logical_not(gate.isinf())
     gate_idx_mask     = torch.zeros_like(gate_mask)
