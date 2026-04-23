@@ -77,7 +77,7 @@ def extract_answer(text: str) -> str:
 
 def extract_multi_answers(text: str) -> set:
     text = text.strip().upper()
-    letters = set(re.findall(r'\b([A-D])\b', text))
+    letters = set(re.findall(r'[A-D]', text))
     return letters
 
 
