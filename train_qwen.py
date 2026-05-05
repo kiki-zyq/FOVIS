@@ -26,7 +26,7 @@ from qwenvl.train.argument import (
 )
 from transformers import AutoProcessor, Trainer
 
-from moba import register_moba, patch_qwen3vl_model, MoBAConfig
+from fovis import register_fovis, patch_qwen3vl_model, FOVISConfig
 from transformers.trainer_utils import get_last_checkpoint
 local_rank = None
 
@@ -86,23 +86,23 @@ def train():
     local_rank = training_args.local_rank
     os.makedirs(training_args.output_dir, exist_ok=True)
     attn_implementation = "flash_attention_2"
-    if model_args.use_moba:
+    if model_args.use_fovis:
         rank0_print("\n" + "="*70)
-        rank0_print("  MoBA Configuration")
+        rank0_print("  FOVIS Configuration")
         rank0_print("="*70)
-        rank0_print(f"[MoBA] Enabling MoBA attention")
-        rank0_print(f"[MoBA] chunk_size={model_args.moba_chunk_size}")
-        rank0_print(f"[MoBA] topk={model_args.moba_topk}")
+        rank0_print(f"[FOVIS] Enabling FOVIS attention")
+        rank0_print(f"[FOVIS] chunk_size={model_args.fovis_chunk_size}")
+        rank0_print(f"[FOVIS] topk={model_args.fovis_topk}")
         rank0_print("="*70 + "\n")
 
-        register_moba(
-            MoBAConfig(
-                moba_chunk_size=model_args.moba_chunk_size,
-                moba_topk=model_args.moba_topk
+        register_fovis(
+            FOVISConfig(
+                fovis_chunk_size=model_args.fovis_chunk_size,
+                fovis_topk=model_args.fovis_topk
             ),
             model_type="qwen3vl"
         )
-        attn_implementation = "moba_qwen3vl"
+        attn_implementation = "fovis_qwen3vl"
 
     rank0_print(f"Loading model: {model_args.model_name_or_path}")
     rank0_print(f"Attention implementation: {attn_implementation}")
@@ -143,8 +143,8 @@ def train():
     rank0_print(f'Initialized model: {model_args.model_name_or_path}')
     rank0_print(f'Model class: {model.__class__.__name__}')
 
-    if model_args.use_moba and "qwen3" in model_args.model_name_or_path.lower():
-        rank0_print("\n[MoBA] Patching Qwen3-VL model...")
+    if model_args.use_fovis and "qwen3" in model_args.model_name_or_path.lower():
+        rank0_print("\n[FOVIS] Patching Qwen3-VL model...")
         patch_qwen3vl_model(model)
 
     processor = AutoProcessor.from_pretrained(model_args.model_name_or_path)
