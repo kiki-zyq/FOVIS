@@ -41,7 +41,7 @@ OUTPUT_DIR="./output/qwen3vl-fovis-8b"
 ### Evaluation
  
 ```bash
-CUDA_VISIBLE_DEVICES=0 python eval_XLRS.py
+python eval_XLRS.py
 ```
  
 Before running, configure the paths at the top of `eval_XLRS.py`:
