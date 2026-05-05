@@ -51,7 +51,7 @@ CHECKPOINT       = "/path/to/your/lora/checkpoint"
 BASE_MODEL       = "Qwen/Qwen3-VL-2B-Instruct"   # or "Qwen/Qwen3-VL-8B-Instruct"
 OUTPUT_JSON      = "/path/to/output/results.json"
 USE_FOVIS        = True
-FOVIS_CHUNK_SIZE = 512
+FOVIS_CHUNK_SIZE = 256
 FOVIS_TOPK       = 3
 ```
 
