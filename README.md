@@ -1,4 +1,9 @@
-# FOVIS: Foveated Vision for Ultra-High-Resolution Remote Sensing Reasoning
+<div align="center">
+ 
+#  FOVIS
+### FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning
+
+</div>
 
 ## Introduction
  
