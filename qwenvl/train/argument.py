@@ -10,17 +10,17 @@ class ModelArguments:
     tune_mm_mlp: bool = field(default=False)
     tune_mm_vision: bool = field(default=False)
 
-    use_moba: bool = field(
+    use_fovis: bool = field(
         default=False,
-        metadata={"help": "Enable MoBA attention for efficient long-context processing"}
+        metadata={"help": "Enable FOVIS attention for efficient long-context processing"}
     )
-    moba_chunk_size: int = field(
+    fovis_chunk_size: int = field(
         default=256,
-        metadata={"help": "MoBA chunk size (tokens per chunk)"}
+        metadata={"help": "FOVIS chunk size (tokens per chunk)"}
     )
-    moba_topk: int = field(
+    fovis_topk: int = field(
         default=4,
-        metadata={"help": "MoBA top-k chunks to attend"}
+        metadata={"help": "FOVIS top-k chunks to attend"}
     )
 
 
