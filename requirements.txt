@@ -1,0 +1,13 @@
+torch
+flash_attn
+transformers
+accelerate
+datasets
+peft
+deepspeed
+einops
+qwen-vl-utils
+wandb
+matplotlib
+numpy
+Pillow
