@@ -16,19 +16,19 @@ np.random.seed(42)
 random.seed(42)
 
 CHECKPOINT      = ""
-BASE_MODEL      = "Qwen/Qwen3-VL-2B-Instruct"
+BASE_MODEL      = "Qwen/Qwen3-VL-8B-Instruct"
 OUTPUT_JSON     = ""
-USE_MOBA        = True
-MOBA_CHUNK_SIZE = 512
-MOBA_TOPK       = 3
+USE_FOVIS       = True
+FOVIS_CHUNK_SIZE= 256
+FOVIS_TOPK      = 3
 MAX_NEW_TOKENS  = 512
 
 os.makedirs(os.path.dirname(OUTPUT_JSON), exist_ok=True)
 
-if USE_MOBA:
-    from moba import register_moba, patch_qwen3vl_model, MoBAConfig
-    register_moba(
-        MoBAConfig(moba_chunk_size=MOBA_CHUNK_SIZE, moba_topk=MOBA_TOPK),
+if USE_FOVIS:
+    from fovis import register_fovis, patch_qwen3vl_model, FOVISConfig
+    register_fovis(
+        FOVISConfig(fovis_chunk_size=FOVIS_CHUNK_SIZE, fovis_topk=FOVIS_TOPK),
         model_type="qwen3vl"
     )
 
@@ -40,7 +40,7 @@ base_model = Qwen3VLForConditionalGeneration.from_pretrained(
     attn_implementation="flash_attention_2",
 )
 
-if USE_MOBA:
+if USE_FOVIS:
     patch_qwen3vl_model(base_model)
 
 print(f"[INFO] Loading LoRA adapter from: {CHECKPOINT}")
