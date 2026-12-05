@@ -16,13 +16,19 @@
   <img src="assets/badge-model.svg" alt="Model: pending" height="20">
 </p>
 
-## Introduction
+## Abstract
 
 Ultra-high-resolution remote sensing reasoning poses a distinctive challenge for foundation models: critical evidence is often small, sparse, and spatially distributed across a broad visual field. Answering such questions requires not only locating task-relevant regions, but also integrating them according to the intent of the question. Existing approaches typically rely on early token pruning or post-hoc test-time refinement, which either makes irreversible decisions before reasoning or introduces external search procedures during inference.
 
 In this work, we present **FOVIS**, a new framework that enables *native selective computation* for ultra-high-resolution remote sensing imagery. Inspired by human foveal vision, **FOVIS** introduces **Foveated Attention**, which organizes visual tokens into 2D spatial chunks and focuses computation on a small set of task-relevant ones. At its core, **Foveal Routing** combines *affinity-based scoring* for query–chunk relevance estimation with *intent-guided scoring* to steer attention toward regions emphasized by the question. This gives the model an intrinsic mechanism to couple visual evidence grounding with reasoning.
 
 To better evaluate this capability, we introduce **R³-VQA**, a reasoning-oriented visual question answering benchmark for ultra-high-resolution remote sensing, comprising 2K samples across 5 reasoning types. Built on Qwen3-VL-8B, FOVIS achieves state-of-the-art performance on three widely used UHR remote sensing benchmarks as well as R³-VQA, improving the average accuracy across these four benchmarks by 18.7% relative to its base model while maintaining competitive inference efficiency.
+
+## Method
+
+![FOVIS architecture](assets/architecture.png)
+
+FOVIS uses affinity-based and intent-guided scoring to select relevant spatial chunks, then applies Foveated Attention to the current and selected chunks.
 
 ## Installation
 
