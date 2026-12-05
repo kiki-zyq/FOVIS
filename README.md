@@ -1,16 +1,19 @@
-<h1 align="center">
-  <img src="assets/logo.png" width="72" align="middle" alt="FOVIS logo">
-  FOVIS
-</h1>
+<p align="center">
+  <img src="assets/logo.png" width="64" height="64" alt="FOVIS logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/wordmark-dark.svg">
+    <img src="assets/wordmark-light.svg" width="136" height="64" alt="FOVIS">
+  </picture>
+</p>
 
 <h3 align="center">FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning</h3>
 
 <p align="center">
-  <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage" height="26"></a>
+  <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage: FOVIS" height="20"></a>
   &nbsp;
-  <img src="assets/badge-arxiv.svg" alt="arXiv" height="26">
+  <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="20">
   &nbsp;
-  <img src="assets/badge-model.svg" alt="Model" height="26">
+  <img src="assets/badge-model.svg" alt="Model: pending" height="20">
 </p>
 
 ## Introduction
@@ -42,14 +45,6 @@ cp scripts/datasets.example.json scripts/datasets.json
 
 MODEL_PATH="Qwen/Qwen3-VL-2B-Instruct" \
 OUTPUT_DIR="./output/qwen3vl-fovis-2b" \
-bash scripts/train_fovis.sh
-```
-
-To train with **Qwen3-VL-8B**, simply change `MODEL_PATH` and `OUTPUT_DIR`:
-
-```bash
-MODEL_PATH="Qwen/Qwen3-VL-8B-Instruct" \
-OUTPUT_DIR="./output/qwen3vl-fovis-8b" \
 bash scripts/train_fovis.sh
 ```
 
