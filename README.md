@@ -1,6 +1,17 @@
-# FOVIS
+<h1 align="center">
+  <img src="assets/logo.png" width="72" align="middle" alt="FOVIS logo">
+  FOVIS
+</h1>
 
-### FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning
+<h3 align="center">FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning</h3>
+
+<p align="center">
+  <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage" height="26"></a>
+  &nbsp;
+  <img src="assets/badge-arxiv.svg" alt="arXiv" height="26">
+  &nbsp;
+  <img src="assets/badge-model.svg" alt="Model" height="26">
+</p>
 
 ## Introduction
 
@@ -56,3 +67,7 @@ python eval_XLRS.py \
   --topk 3 \
   --intent-alpha 0.3
 ```
+
+## License
+
+This project is released under the [MIT License](LICENSE).
