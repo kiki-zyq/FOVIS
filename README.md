@@ -72,3 +72,18 @@ python eval_XLRS.py \
 ## License
 
 This project is released under the [MIT License](LICENSE).
+
+## Citation
+
+If you find this work useful, please cite our paper:
+
+```bibtex
+@article{FOVIS,
+  title={{FOVIS: FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning}},
+  author={Zhou, Yunqi and Jiang, Chengjie and Zheng, Haowen and Wang, Xitian
+          and Xu, Shouzheng and Long, Zexing and Shi, Letian and Fan, Xiaofeng
+          and Yan, Jiafeng and Zhao, Sihang and Yuan, Chun and Li, Jing},
+  journal={},
+  year={2026}
+}
+```
