@@ -73,6 +73,32 @@ python eval_XLRS.py \
   --intent-alpha 0.3
 ```
 
+## Visualization
+
+Visualize the mean attention of selected question tokens with the same FOVIS implementation used for inference.
+
+Set `IMAGE_PATH`, `QUESTION`, `OPTIONS`, `LAYER_INDICES`, and `QUERIES` at the top of `visualization/demo.py`, then specify the base model and its matching FOVIS LoRA checkpoint as in evaluation:
+
+```bash
+python visualization/demo.py \
+  --model "Qwen/Qwen3-VL-8B-Instruct" \
+  --checkpoint "/path/to/your/lora/checkpoint"
+```
+
+The default example selects `red`, `tennis`, and `courts` at decoder layer index `16` (zero-based).
+
+**Question:** How many red tennis courts are there in the bottom right corner of the picture?
+
+**Options:** (A) 2 · (B) 5 · (C) 4 · (D) 3
+
+**FOVIS:** (A) 2
+
+| Mean attention | Zoomed-in view |
+| :---: | :---: |
+| ![Mean attention for red tennis courts](visualization/attn_map/L16_phrase_mean.png) | ![Zoomed-in mean attention around the tennis courts](assets/demo_attention_zoom.png) |
+
+Demo image: XLRS-Bench-lite, sample 809 (MiniFrance).
+
 ## License
 
 This project is released under the [MIT License](LICENSE).

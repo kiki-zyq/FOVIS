@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+/models/
+/visualization/attn_map/*
+!/visualization/attn_map/L16_phrase_mean.png
