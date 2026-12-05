@@ -14,6 +14,10 @@
   <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="20">
   &nbsp;
   <img src="assets/badge-model.svg" alt="Model: pending" height="20">
+  &nbsp;
+  <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: MIT" height="20"></a>
+  &nbsp;
+  <a href="#citation"><img src="assets/badge-citation.svg" alt="Citation: BibTeX" height="20"></a>
 </p>
 
 ## Abstract
