@@ -1,67 +1,34 @@
+import json
+from pathlib import Path
 import re
 
-GEOLLAVA = {
-    "annotation_path": "",
-    "data_path": "",
-}
-CAMBRIAN_737K = {
-    "annotation_path": "PATH_TO_CAMBRIAN_737K_ANNOTATION",
-    "data_path": "PATH_TO_CAMBRIAN_737K_ANNOTATION",
-}
 
-CAMBRIAN_737K_PACK = {
-    "annotation_path": "PATH_TO_CAMBRIAN_737K_ANNOTATION_PACKED",
-    "data_path": "PATH_TO_CAMBRIAN_737K_ANNOTATION_PACKED",
-}
-
-MP_DOC = {
-    "annotation_path": "PATH_TO_MP_DOC_ANNOTATION",
-    "data_path": "PATH_TO_MP_DOC_DATA",
-}
-
-CLEVR_MC = {
-    "annotation_path": "PATH_TO_CLEVR_MC_ANNOTATION",
-    "data_path": "PATH_TO_CLEVR_MC_DATA",
-}
-
-VIDEOCHATGPT = {
-    "annotation_path": "PATH_TO_VIDEOCHATGPT_ANNOTATION",
-    "data_path": "PATH_TO_VIDEOCHATGPT_DATA",
-}
-
-data_dict = {
-    "geollava": GEOLLAVA,
-    "cambrian_737k": CAMBRIAN_737K,
-    "cambrian_737k_pack": CAMBRIAN_737K_PACK,
-    "mp_doc": MP_DOC,
-    "clevr_mc": CLEVR_MC,
-    "videochatgpt": VIDEOCHATGPT,
-}
-
-
-def parse_sampling_rate(dataset_name):
-    match = re.search(r"%(\d+)$", dataset_name)
-    if match:
-        return int(match.group(1)) / 100.0
-    return 1.0
-
-
-def data_list(dataset_names):
-    config_list = []
-    for dataset_name in dataset_names:
-        sampling_rate = parse_sampling_rate(dataset_name)
-        dataset_name = re.sub(r"%(\d+)$", "", dataset_name)
-        if dataset_name in data_dict.keys():
-            config = data_dict[dataset_name].copy()
-            config["sampling_rate"] = sampling_rate
-            config_list.append(config)
-        else:
-            raise ValueError(f"do not find {dataset_name}")
-    return config_list
-
-
-if __name__ == "__main__":
-    dataset_names = ["cambrian_737k"]
-    configs = data_list(dataset_names)
-    for config in configs:
-        print(config)
+def data_list(dataset_names, config_path=None):
+    if not config_path:
+        raise ValueError("Pass --dataset_config with a JSON dataset mapping")
+    path = Path(config_path).expanduser().resolve()
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    output = []
+    for selection in dataset_names:
+        match = re.fullmatch(r"(.+?)(?:%(\d+))?", selection.strip())
+        if not match:
+            raise ValueError(f"Invalid dataset selection: {selection!r}")
+        name, percentage = match.groups()
+        rate = int(percentage) / 100 if percentage is not None else 1.0
+        if not 0 < rate <= 1:
+            raise ValueError("Dataset sampling percentage must be in (0, 100]")
+        if name not in registry:
+            raise ValueError(f"Dataset {name!r} is absent from {path.name}")
+        entry = dict(registry[name])
+        for field in ("annotation_path", "data_path"):
+            if not entry.get(field):
+                raise ValueError(f"Dataset {name!r} requires {field}")
+            location = Path(entry[field]).expanduser()
+            if not location.is_absolute():
+                location = path.parent / location
+            entry[field] = str(location.resolve())
+            if not location.exists():
+                raise FileNotFoundError(location)
+        entry["sampling_rate"] = rate
+        output.append(entry)
+    return output

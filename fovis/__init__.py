@@ -1,49 +1,27 @@
 from functools import partial
-from typing import Optional
-
 from .config import FOVISConfig
-from .fovis_efficient import fovis_attn_varlen
+
+__version__ = "0.1.0"
+__all__ = ["FOVISConfig", "register_fovis", "patch_qwen3vl_model"]
 
 
-def register_fovis(config: FOVISConfig, model_type: str = "llama"):
+def register_fovis(config: FOVISConfig, model_type: str = "qwen3vl"):
+    if model_type != "qwen3vl":
+        raise ValueError("This release supports dense Qwen3-VL models")
     from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
-
-    if model_type == "qwen3vl":
-        from .qwen3vl import fovis_qwen3vl_llm_wrapper, patch_qwen3vl_forward
-
-        ALL_ATTENTION_FUNCTIONS["fovis_qwen3vl"] = partial(
-            fovis_qwen3vl_llm_wrapper,
-            fovis_attn_varlen,
-            config,
-        )
-
-        # Store patch function for later use
-        global _qwen3vl_patch_fn
-        _qwen3vl_patch_fn = patch_qwen3vl_forward
-
-        print(f"[FOVIS] ✓ Registered for Qwen3-VL")
-        print(f"[FOVIS]   chunk_size={config.fovis_chunk_size}, topk={config.fovis_topk}")
-        print(f"[FOVIS]   Use: attn_implementation='fovis_qwen3vl'")
-
-    else:
-        raise ValueError(f"Unknown model_type: {model_type}")
+    from .fovis_efficient import fovis_attn_varlen
+    from .qwen3vl import fovis_qwen3vl_llm_wrapper
+    routing = partial(fovis_attn_varlen, text_guide_alpha=config.intent_alpha)
+    ALL_ATTENTION_FUNCTIONS["fovis_qwen3vl"] = partial(
+        fovis_qwen3vl_llm_wrapper, routing, config)
 
 
 def patch_qwen3vl_model(model):
-    global _qwen3vl_patch_fn
-    if _qwen3vl_patch_fn is None:
-        raise RuntimeError(
-            "Please call register_fovis(config, model_type='qwen3vl') first"
-        )
-    _qwen3vl_patch_fn(model)
-    print("[FOVIS] ✓ Qwen3VL model patched successfully")
-
-_qwen3vl_patch_fn = None
-
-
-__all__ = [
-    "FOVISConfig",
-    "register_fovis",
-    "patch_qwen3vl_model",
-    "fovis_attn_varlen",
-]
+    from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+    from .qwen3vl import patch_qwen3vl_forward
+    if "fovis_qwen3vl" not in ALL_ATTENTION_FUNCTIONS:
+        raise RuntimeError("Call register_fovis(config) before patch_qwen3vl_model(model)")
+    if getattr(model, "_fovis_release_patched", False):
+        raise RuntimeError("This model has already been patched")
+    patch_qwen3vl_forward(model)
+    model._fovis_release_patched = True

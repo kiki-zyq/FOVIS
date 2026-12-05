@@ -1,0 +1,6 @@
+{
+  "geollava": {
+    "annotation_path": "../data/train.jsonl",
+    "data_path": "../data/images"
+  }
+}

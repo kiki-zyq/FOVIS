@@ -1,3 +1,4 @@
+
 import json
 import random
 import logging
@@ -44,7 +45,7 @@ def _make_abs_paths(base: Path, files: str) -> str:
 def update_processor_pixels(processor, data_args):
     logger = logging.getLogger(__name__)
 
-    # --- Image Processor ---
+    
     ip = processor.image_processor
     rank0_print("=== BEFORE IMAGE PROCESSOR PARAMETERS ===")
     rank0_print(f"Image min_pixels: {getattr(ip, 'min_pixels', 'N/A')}")
@@ -75,7 +76,7 @@ def update_processor_pixels(processor, data_args):
     rank0_print(f"Image size (shortest_edge): {ip.size.get('shortest_edge', 'N/A')}")
     rank0_print(f"Image size (longest_edge):  {ip.size.get('longest_edge', 'N/A')}")
 
-    # --- Video Processor ---
+    
     if hasattr(processor, "video_processor") and processor.video_processor is not None:
         vp = processor.video_processor
         rank0_print("\n=== BEFORE VIDEO PROCESSOR PARAMETERS ===")
@@ -138,7 +139,7 @@ def update_processor_pixels(processor, data_args):
 
 
 def _build_messages(item: Dict[str, Any], base_path: Path) -> List[Dict[str, Any]]:
-    # Extract and normalize images and videos
+    
     images = item.get("image") or []
     if isinstance(images, str):
         images = [images]
@@ -147,7 +148,7 @@ def _build_messages(item: Dict[str, Any], base_path: Path) -> List[Dict[str, Any
     if isinstance(videos, str):
         videos = [videos]
 
-    # Build media pools with absolute paths
+    
     image_pool = [
         {"type": "image", "image": _make_abs_paths(base_path, img)} for img in images
     ]
@@ -162,7 +163,7 @@ def _build_messages(item: Dict[str, Any], base_path: Path) -> List[Dict[str, Any
 
         if role == "user":
             content = []
-            # Split text by <image> or <video> placeholders while keeping delimiters
+            
             text_parts = re.split(r"(<image>|<video>)", text)
 
             for seg in text_parts:
@@ -183,10 +184,10 @@ def _build_messages(item: Dict[str, Any], base_path: Path) -> List[Dict[str, Any
 
             messages.append({"role": role, "content": content})
         else:
-            # Assistant messages contain only text
+            
             messages.append({"role": role, "content": [{"type": "text", "text": text}]})
 
-    # Check for unused media files
+    
     if image_pool:
         raise ValueError(
             f"{len(image_pool)} image(s) remain unused (not consumed by placeholders)"
@@ -248,7 +249,7 @@ class LazySupervisedDataset(Dataset):
         super(LazySupervisedDataset, self).__init__()
 
         dataset = data_args.dataset_use.split(",")
-        dataset_list = data_list(dataset)
+        dataset_list = data_list(dataset, data_args.dataset_config)
         rank0_print(f"Loading datasets: {dataset_list}")
         self.video_max_total_pixels = getattr(
             data_args, "video_max_total_pixels", 1664 * 28 * 28
@@ -346,7 +347,7 @@ class LazySupervisedDataset(Dataset):
         num_base_retries = 3
         num_final_retries = 30
 
-        # try the current sample first
+        
         for attempt_idx in range(num_base_retries):
             try:
                 sources = self.list_data_dict[i]
@@ -355,11 +356,11 @@ class LazySupervisedDataset(Dataset):
                 sample = self.item_fn(sources)
                 return sample
             except Exception as e:
-                # sleep 1s in case it is a cloud disk issue
+                
                 print(f"[Try #{attempt_idx}] Failed to fetch sample {i}. Exception:", e)
                 time.sleep(1)
 
-        # try other samples, in case it is file corruption issue
+        
         for attempt_idx in range(num_base_retries):
             try:
                 next_index = min(i + 1, len(self.list_data_dict) - 1)
@@ -370,7 +371,7 @@ class LazySupervisedDataset(Dataset):
                 sample = self.item_fn(sources)
                 return sample
             except Exception as e:
-                # no need to sleep
+                
                 print(
                     f"[Try other #{attempt_idx}] Failed to fetch sample {next_index}. Exception:",
                     e,
@@ -444,7 +445,7 @@ class LazySupervisedDataset(Dataset):
         if isinstance(sources, dict):
             if isinstance(source, dict):
                 sources = [sources]
-            assert len(sources) == 1, "Don't know why it is wrapped to a list"  # FIXME
+            assert len(sources) == 1, "Don't know why it is wrapped to a list"  
             return self._get_item(sources)
 
         if isinstance(sources, list):
@@ -455,7 +456,7 @@ class LazySupervisedDataset(Dataset):
                     source = [source]
                 assert (
                     len(source) == 1
-                ), f"Don't know why it is wrapped to a list.\n {source}"  # FIXME
+                ), f"Don't know why it is wrapped to a list.\n {source}"  
                 data_list.append(self._get_item(source))
 
             input_ids = torch.cat([d["input_ids"] for d in data_list], dim=1)

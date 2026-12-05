@@ -10,13 +10,10 @@ Image.MAX_IMAGE_PIXELS = None
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
-from trainer import replace_qwen2_vl_attention_class
+
 
 from transformers import (
-    Qwen2VLForConditionalGeneration,
-    Qwen2_5_VLForConditionalGeneration,
-    Qwen3VLForConditionalGeneration,
-    Qwen3VLMoeForConditionalGeneration
+    Qwen3VLForConditionalGeneration
 )
 from qwenvl.data.data_processor import make_supervised_data_module
 from qwenvl.train.argument import (
@@ -32,7 +29,7 @@ local_rank = None
 
 
 def rank0_print(*args):
-    if local_rank == 0:
+    if local_rank in (-1, 0):
         print(*args)
 
 
@@ -52,27 +49,27 @@ def safe_save_model_for_hf_trainer(trainer: transformers.Trainer, output_dir: st
 
 def set_model(model_args, model):
     if model_args.tune_mm_vision:
-        for n, p in model.visual.named_parameters():
+        for n, p in model.model.visual.named_parameters():
             p.requires_grad = True
     else:
-        for n, p in model.visual.named_parameters():
+        for n, p in model.model.visual.named_parameters():
             p.requires_grad = False
 
     if model_args.tune_mm_mlp:
-        for n, p in model.visual.merger.named_parameters():
+        for n, p in model.model.visual.merger.named_parameters():
             p.requires_grad = True
     else:
-        for n, p in model.visual.merger.named_parameters():
+        for n, p in model.model.visual.merger.named_parameters():
             p.requires_grad = False
 
     if model_args.tune_mm_llm:
         for n, p in model.model.language_model.named_parameters():
             p.requires_grad = True
-        model.lm_head.requires_grad = True
+        model.lm_head.weight.requires_grad = True
     else:
         for n, p in model.model.language_model.named_parameters():
             p.requires_grad = False
-        model.lm_head.requires_grad = False
+        model.lm_head.weight.requires_grad = False
 
 
 def train():
@@ -83,7 +80,16 @@ def train():
     )
     model_args, data_args, training_args = parser.parse_args_into_dataclasses()
 
+    if model_args.use_fovis and model_args.fovis_alpha != 0.0:
+        raise ValueError(
+            "Intent pooling currently includes all non-visual text. During teacher-forced "
+            "SFT this includes target answers. Use --fovis_alpha 0 for training; "
+            "nonzero-alpha training requires a separately validated prompt-only mask."
+        )
+
     local_rank = training_args.local_rank
+    if not data_args.dataset_config:
+        raise ValueError("--dataset_config is required; see scripts/datasets.example.json")
     os.makedirs(training_args.output_dir, exist_ok=True)
     attn_implementation = "flash_attention_2"
     if model_args.use_fovis:
@@ -98,59 +104,35 @@ def train():
         register_fovis(
             FOVISConfig(
                 fovis_chunk_size=model_args.fovis_chunk_size,
-                fovis_topk=model_args.fovis_topk
+                fovis_topk=model_args.fovis_topk,
+                intent_alpha=model_args.fovis_alpha
             ),
             model_type="qwen3vl"
         )
-        attn_implementation = "fovis_qwen3vl"
+        
 
     rank0_print(f"Loading model: {model_args.model_name_or_path}")
     rank0_print(f"Attention implementation: {attn_implementation}")
 
-    if "qwen3" in model_args.model_name_or_path.lower() and "a" in Path(model_args.model_name_or_path.rstrip("/")).name.lower():
-        model = Qwen3VLMoeForConditionalGeneration.from_pretrained(
-            model_args.model_name_or_path,
-            cache_dir=training_args.cache_dir,
-            attn_implementation=attn_implementation,
-            torch_dtype=(torch.bfloat16 if training_args.bf16 else torch.float16),
-        )
-        data_args.model_type = "qwen3vl"
-    elif "qwen3" in model_args.model_name_or_path.lower():
-        model = Qwen3VLForConditionalGeneration.from_pretrained(
-            model_args.model_name_or_path,
-            cache_dir=training_args.cache_dir,
-            attn_implementation=attn_implementation,
-            torch_dtype=(torch.bfloat16 if training_args.bf16 else torch.float16),
-        )
-        data_args.model_type = "qwen3vl"
-    elif "qwen2.5" in model_args.model_name_or_path.lower():
-        model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-            model_args.model_name_or_path,
-            cache_dir=training_args.cache_dir,
-            attn_implementation=attn_implementation,
-            torch_dtype=(torch.bfloat16 if training_args.bf16 else torch.float16),
-        )
-        data_args.model_type = "qwen2.5vl"
-    else:
-        model = Qwen2VLForConditionalGeneration.from_pretrained(
-            model_args.model_name_or_path,
-            cache_dir=training_args.cache_dir,
-            attn_implementation=attn_implementation,
-            torch_dtype=(torch.bfloat16 if training_args.bf16 else torch.float16),
-        )
-        data_args.model_type = "qwen2vl"
+    model = Qwen3VLForConditionalGeneration.from_pretrained(
+        model_args.model_name_or_path,
+        cache_dir=training_args.cache_dir,
+        attn_implementation="flash_attention_2",
+        torch_dtype=(torch.bfloat16 if training_args.bf16 else torch.float16),
+    )
+    data_args.model_type = "qwen3vl"
 
     rank0_print(f'Initialized model: {model_args.model_name_or_path}')
     rank0_print(f'Model class: {model.__class__.__name__}')
 
-    if model_args.use_fovis and "qwen3" in model_args.model_name_or_path.lower():
+    if model_args.use_fovis:
         rank0_print("\n[FOVIS] Patching Qwen3-VL model...")
         patch_qwen3vl_model(model)
 
     processor = AutoProcessor.from_pretrained(model_args.model_name_or_path)
 
     if data_args.data_flatten or data_args.data_packing:
-        replace_qwen2_vl_attention_class()
+        raise ValueError("This release uses unpacked image SFT; set data_flatten=False and data_packing=False")
 
     model.config.use_cache = False
 
@@ -189,9 +171,6 @@ def train():
     else:
         set_model(model_args, model)
 
-        if torch.distributed.get_rank() == 0:
-            model.visual.print_trainable_parameters()
-            model.model.print_trainable_parameters()
 
     data_module = make_supervised_data_module(processor, data_args=data_args)
     trainer = Trainer(

@@ -1,8 +1,11 @@
+import logging
 import torch
 import types
 import contextvars
-from typing import Callable, Optional, Tuple
+from typing import Callable, Optional, Tuple, List
 from flash_attn import flash_attn_func
+
+logger = logging.getLogger(__name__)
 
 
 _visual_pos_mask_var: contextvars.ContextVar = contextvars.ContextVar(
@@ -37,12 +40,17 @@ _pre_rope_k_var: contextvars.ContextVar = contextvars.ContextVar(
     'pre_rope_k', default=None
 )
 
+
+_visual_grid_sizes_var: contextvars.ContextVar = contextvars.ContextVar(
+    'visual_grid_sizes', default=None
+)
+
 _patched_text_model = None
 
 
 def hf_to_fa(x: torch.Tensor) -> torch.Tensor:
     """[B, H, S, D]  →  [S_total, H, D]  (varlen / flash-attn format)."""
-    x = x.permute(0, 2, 1, 3).contiguous()   # [B, S, H, D]
+    x = x.permute(0, 2, 1, 3).contiguous()   
     if _needs_unpad_var.get():
         return x[_attention_mask_bool_var.get()]
     return x.view(-1, x.shape[2], x.shape[3])
@@ -100,6 +108,125 @@ def pack_visual_pos_mask(
         packed = visual_pos_mask.reshape(-1)
     return packed
 
+
+
+
+def _image_thw_to_grid_sizes(
+    grid_thw: torch.Tensor,
+    spatial_merge_size: int,
+) -> List[Tuple[int, int]]:
+    sizes: List[Tuple[int, ...]] = []
+    for i in range(grid_thw.shape[0]):
+        t, h, w = grid_thw[i].tolist()
+        t, h, w = int(t), int(h), int(w)
+        h_merged = h // spatial_merge_size
+        w_merged = w // spatial_merge_size
+        if t == 1:
+            sizes.append((h_merged, w_merged))           
+        else:
+            
+            sizes.append((t, h_merged, w_merged))         
+    return sizes
+
+
+def _video_thw_to_grid_sizes(
+    grid_thw: torch.Tensor,
+    spatial_merge_size: int,
+) -> List[Tuple[int, int, int]]:
+    sizes: List[Tuple[int, int, int]] = []
+    for i in range(grid_thw.shape[0]):
+        t, h, w = grid_thw[i].tolist()
+        t, h, w = int(t), int(h), int(w)
+        h_merged = h // spatial_merge_size
+        w_merged = w // spatial_merge_size
+        sizes.append((t, h_merged, w_merged))             
+    return sizes
+
+
+
+
+def extract_visual_grid_sizes(
+    image_grid_thw: Optional[torch.Tensor] = None,
+    video_grid_thw: Optional[torch.Tensor] = None,
+    spatial_merge_size: int = 2,
+    input_ids: Optional[torch.Tensor] = None,
+    image_token_id: Optional[int] = None,
+    video_token_id: Optional[int] = None,
+) -> Optional[List[Tuple[int, ...]]]:
+    if image_grid_thw is None and video_grid_thw is None:
+        logger.info("[FOVIS] no grid_thw provided, falling back to 1D chunking")
+        return None
+
+    
+    image_sizes = _image_thw_to_grid_sizes(image_grid_thw, spatial_merge_size) if image_grid_thw is not None else []
+    video_sizes = _video_thw_to_grid_sizes(video_grid_thw, spatial_merge_size) if video_grid_thw is not None else []
+
+    
+    if not video_sizes:
+        logger.info(f"[FOVIS] image-only grid_sizes (post-merge): {image_sizes}")
+        return image_sizes if image_sizes else None
+    if not image_sizes:
+        logger.info(f"[FOVIS] video-only grid_sizes (post-merge): {video_sizes}")
+        return video_sizes if video_sizes else None
+
+    
+    if input_ids is None or image_token_id is None or video_token_id is None:
+        logger.warning(
+            "[FOVIS] Both image and video present but cannot determine ordering "
+            "(missing input_ids or token IDs). Falling back to image-first order."
+        )
+        return image_sizes + video_sizes
+
+    
+    grid_sizes: List[Tuple[int, ...]] = []
+    img_idx, vid_idx = 0, 0
+    video_frames_to_skip = 0  
+
+    for row in range(input_ids.shape[0]):
+        row_ids = input_ids[row]
+        is_image = (row_ids == image_token_id)
+        is_video = (row_ids == video_token_id)
+        is_visual_tok = is_image | is_video
+
+        
+        region_starts = torch.zeros_like(is_visual_tok)
+        region_starts[0] = is_visual_tok[0]
+        if row_ids.shape[0] > 1:
+            region_starts[1:] = is_visual_tok[1:] & ~is_visual_tok[:-1]
+
+        for pos in region_starts.nonzero(as_tuple=True)[0]:
+            tok = row_ids[pos].item()
+
+            if tok == image_token_id:
+                if img_idx < len(image_sizes):
+                    grid_sizes.append(image_sizes[img_idx])
+                    img_idx += 1
+
+            elif tok == video_token_id:
+                
+                
+                
+                
+                
+                
+                if video_frames_to_skip > 0:
+                    video_frames_to_skip -= 1
+                    continue
+
+                if vid_idx < len(video_sizes):
+                    entry = video_sizes[vid_idx]
+                    grid_sizes.append(entry)
+                    
+                    if len(entry) == 3:
+                        video_frames_to_skip = entry[0] - 1
+                    vid_idx += 1
+
+    logger.info(f"[FOVIS] interleaved grid_sizes (post-merge): {grid_sizes}")
+    return grid_sizes if grid_sizes else None
+
+
+
+
 def fovis_qwen3vl_llm_wrapper(
     fovis_impl: Callable,
     fovis_config,
@@ -135,11 +262,13 @@ def fovis_qwen3vl_llm_wrapper(
                 cu_seqlens = text_model._fovis_cu_seqlens
                 max_seqlen = text_model._fovis_max_seqlen
                 visual_pos_mask_packed = text_model._fovis_visual_packed
+                visual_grid_sizes = text_model._fovis_visual_grid_sizes
                 _needs_unpad_var.set(text_model._fovis_needs_unpad)
                 _attention_mask_bool_var.set(text_model._fovis_attention_mask_bool)
             else:
                 max_seqlen = _max_seqlen_var.get()
                 visual_pos_mask_packed = _visual_packed_var.get()
+                visual_grid_sizes = _visual_grid_sizes_var.get()
 
             cu_seqlens = cu_seqlens.to(cur_device)
             if visual_pos_mask_packed is not None:
@@ -162,11 +291,11 @@ def fovis_qwen3vl_llm_wrapper(
                 visual_pos_mask_packed=visual_pos_mask_packed,
                 q_gate=q_gate,
                 k_gate=k_gate,
+                visual_grid_sizes=visual_grid_sizes,
             )
             out = fa_to_hf(out, batch, q_len)
 
         else:
-            # Early layers (deepstack region): use standard flash attention.
             flash_interface = ALL_ATTENTION_FUNCTIONS["flash_attention_2"]
             out, _ = flash_interface(
                 module, query, key, value, attention_mask,
@@ -174,7 +303,6 @@ def fovis_qwen3vl_llm_wrapper(
             )
             out = out.reshape(batch, q_len, q_heads * head_dim)
     else:
-        # Decode step: use standard flash attention (FOVIS is prefill-only).
         flash_interface = ALL_ATTENTION_FUNCTIONS["flash_attention_2"]
         out, _ = flash_interface(
             module, query, key, value, attention_mask,
@@ -247,10 +375,10 @@ def patch_qwen3vl_forward(model) -> None:
 
             q_pre = self.q_norm(
                 self.q_proj(hidden_states).view(hidden_shape)
-            ).transpose(1, 2)                          # [B, H_q, S, D]
+            ).transpose(1, 2)
             k_pre = self.k_norm(
                 self.k_proj(hidden_states).view(hidden_shape)
-            ).transpose(1, 2)                          # [B, H_k, S, D]
+            ).transpose(1, 2)
             v = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)
 
             tok_q = _pre_rope_q_var.set(q_pre)
@@ -300,9 +428,35 @@ def patch_qwen3vl_forward(model) -> None:
             "Pre-RoPE capture patch was not applied."
         )
 
+    
+    
+    
+    outer_model = model.model  
+    _orig_outer_forward = outer_model.forward
+
+    def _outer_forward_wrapper(self_outer, *args, **kwargs):
+        
+        
+        self_outer._fovis_image_grid_thw = kwargs.get('image_grid_thw', None)
+        self_outer._fovis_video_grid_thw = kwargs.get('video_grid_thw', None)
+        self_outer._fovis_input_ids = kwargs.get('input_ids', None)
+
+        return _orig_outer_forward(*args, **kwargs)
+
+    import types as _types
+    outer_model.forward = _types.MethodType(_outer_forward_wrapper, outer_model)
+
+    
+    
+    
     _orig_forward = text_model.forward
 
-    def patched_forward(*args, visual_pos_masks=None, deepstack_visual_embeds=None, **kwargs):
+    def patched_forward(
+        *args,
+        visual_pos_masks=None,
+        deepstack_visual_embeds=None,
+        **kwargs,
+    ):
         attention_mask = kwargs.get('attention_mask', None)
 
         _input_tensor = None
@@ -331,6 +485,20 @@ def patch_qwen3vl_forward(model) -> None:
         cu_seqlens, max_seqlen = build_cu_seqlens(attention_mask, batch_size, seq_len, device)
         visual_packed = pack_visual_pos_mask(visual_pos_masks, attention_mask, device)
 
+        
+        image_grid_thw = getattr(outer_model, '_fovis_image_grid_thw', None)
+        video_grid_thw = getattr(outer_model, '_fovis_video_grid_thw', None)
+        merge_size = getattr(outer_model.visual, 'spatial_merge_size', 2)
+        image_token_id = getattr(outer_model.config, 'image_token_id', None)
+        video_token_id = getattr(outer_model.config, 'video_token_id', None)
+        orig_input_ids = getattr(outer_model, '_fovis_input_ids', None)
+
+        
+        visual_grid_sizes = extract_visual_grid_sizes(
+            image_grid_thw, video_grid_thw,
+            merge_size, orig_input_ids, image_token_id, video_token_id,
+        )
+
         if attention_mask is not None:
             attention_mask_bool = attention_mask.to(device).bool()
             needs_unpad = not bool(attention_mask_bool.all().item())
@@ -343,6 +511,7 @@ def patch_qwen3vl_forward(model) -> None:
         text_model._fovis_visual_packed = visual_packed
         text_model._fovis_needs_unpad = needs_unpad
         text_model._fovis_attention_mask_bool = attention_mask_bool
+        text_model._fovis_visual_grid_sizes = visual_grid_sizes
 
         t_mask   = _visual_pos_mask_var.set(visual_pos_masks)
         t_n      = _deepstack_num_layers_var.set(deepstack_num_layers)
@@ -351,6 +520,7 @@ def patch_qwen3vl_forward(model) -> None:
         t_packed = _visual_packed_var.set(visual_packed)
         t_unpad  = _needs_unpad_var.set(needs_unpad)
         t_ambool = _attention_mask_bool_var.set(attention_mask_bool)
+        t_grid   = _visual_grid_sizes_var.set(visual_grid_sizes)
         try:
             return _orig_forward(
                 *args,
@@ -366,5 +536,6 @@ def patch_qwen3vl_forward(model) -> None:
             _visual_packed_var.reset(t_packed)
             _needs_unpad_var.reset(t_unpad)
             _attention_mask_bool_var.reset(t_ambool)
+            _visual_grid_sizes_var.reset(t_grid)
 
     text_model.forward = patched_forward
