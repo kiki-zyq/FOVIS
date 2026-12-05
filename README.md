@@ -15,6 +15,8 @@
   &nbsp;
   <img src="assets/badge-model.svg" alt="Model: pending" height="20">
   &nbsp;
+  <a href="#visualization"><img src="assets/badge-visualize.svg" alt="Visualize: Demo" height="20"></a>
+  &nbsp;
   <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: MIT" height="20"></a>
   &nbsp;
   <a href="#citation"><img src="assets/badge-citation.svg" alt="Citation: BibTeX" height="20"></a>
