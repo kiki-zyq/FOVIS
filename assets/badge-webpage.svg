@@ -6,11 +6,11 @@
     </clipPath>
   </defs>
   <g clip-path="url(#round)">
-    <path fill="#303a36" d="M0 0h82v20H0z" />
-    <path fill="#426b62" d="M82 0h48v20H82z" />
-    <rect x=".5" y=".5" width="129" height="19" rx="2.5" fill="none" stroke="#a5b8ad" stroke-opacity=".22" />
+    <path fill="#30363d" d="M0 0h82v20H0z" />
+    <path fill="#476d95" d="M82 0h48v20H82z" />
+    <rect x=".5" y=".5" width="129" height="19" rx="2.5" fill="none" stroke="#9aa7b2" stroke-opacity=".22" />
   </g>
-  <g fill="none" stroke="#e5ede8" stroke-width=".9">
+  <g fill="none" stroke="#e6edf3" stroke-width=".9">
     <circle cx="11" cy="10" r="6" />
     <ellipse cx="11" cy="10" rx="2.8" ry="6" />
     <path d="M5 10h12M6.5 6.5h9M6.5 13.5h9" />
