@@ -9,17 +9,17 @@
 <h3 align="center">FOveated VISion for Ultra-High-Resolution Remote Sensing Reasoning</h3>
 
 <p align="center">
-  <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage: FOVIS" height="20"></a>
+  <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage: FOVIS" height="24"></a>
   &nbsp;
-  <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="20">
+  <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="24">
   &nbsp;
-  <a href="https://huggingface.co/kiki041126/fovis"><img src="assets/badge-model.svg" alt="Model: FOVIS on Hugging Face" height="20"></a>
+  <a href="https://huggingface.co/kiki041126/fovis"><img src="assets/badge-model.svg" alt="Model: FOVIS on Hugging Face" height="24"></a>
   &nbsp;
-  <a href="#visualization"><img src="assets/badge-visualize.svg" alt="Visualize: Demo" height="20"></a>
+  <a href="#visualization"><img src="assets/badge-visualize.svg" alt="Visualize: Demo" height="24"></a>
   &nbsp;
-  <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: MIT" height="20"></a>
+  <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: MIT" height="24"></a>
   &nbsp;
-  <a href="#citation"><img src="assets/badge-citation.svg" alt="Citation: BibTeX" height="20"></a>
+  <a href="#citation"><img src="assets/badge-citation.svg" alt="Citation: BibTeX" height="24"></a>
 </p>
 
 ## Abstract

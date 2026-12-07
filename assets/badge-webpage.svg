@@ -1,24 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="130" height="20" viewBox="0 0 130 20" role="img" aria-label="Webpage: FOVIS">
-  <title>Webpage: FOVIS</title>
-  <defs>
-    <clipPath id="round">
-      <rect width="130" height="20" rx="3" />
-    </clipPath>
-  </defs>
-  <g clip-path="url(#round)">
-    <path fill="#30363d" d="M0 0h82v20H0z" />
-    <path fill="#476d95" d="M82 0h48v20H82z" />
-    <rect x=".5" y=".5" width="129" height="19" rx="2.5" fill="none" stroke="#9aa7b2" stroke-opacity=".22" />
-  </g>
-  <g fill="none" stroke="#e6edf3" stroke-width=".9">
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="24" viewBox="0 0 134 24" role="img" aria-label="Webpage: FOVIS">
+<title>Webpage: FOVIS</title>
+<defs><clipPath id="shape"><rect width="134" height="24" rx="5"/></clipPath></defs>
+<g clip-path="url(#shape)">
+<path fill="#f7f9fc" d="M0 0h84v24H0z"/>
+<path fill="#dceaff" d="M84 0h50v24H84z"/>
+<path d="M84 4v16" stroke="#1f4e8b" stroke-opacity=".12"/>
+<rect x=".5" y=".5" width="133" height="23" rx="4.5" fill="none" stroke="#1f4e8b" stroke-opacity=".24"/>
+</g>
+<g xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#1f4e8b" stroke-width=".9" transform="translate(2 2)">
     <circle cx="11" cy="10" r="6" />
     <ellipse cx="11" cy="10" rx="2.8" ry="6" />
     <path d="M5 10h12M6.5 6.5h9M6.5 13.5h9" />
   </g>
-  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
-    <g fill="#f4f7f5">
-      <text x="48.5" y="14">Webpage</text>
-      <text x="106" y="14">FOVIS</text>
-    </g>
-  </g>
-</svg>
+  
+<g font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" text-anchor="middle">
+<text x="50.5" y="16" fill="#465267" font-weight="500">Webpage</text>
+<text x="109.0" y="16" fill="#1f4e8b" font-weight="600">FOVIS</text>
+</g></svg>

@@ -1,23 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="142" height="20" viewBox="0 0 142 20" role="img" aria-label="Visualize: Demo">
-  <title>Visualize: Demo</title>
-  <defs>
-    <clipPath id="round">
-      <rect width="142" height="20" rx="3" />
-    </clipPath>
-  </defs>
-  <g clip-path="url(#round)">
-    <path fill="#30363d" d="M0 0h88v20H0z" />
-    <path fill="#7e6098" d="M88 0h54v20H88z" />
-    <rect x=".5" y=".5" width="141" height="19" rx="2.5" fill="none" stroke="#9aa7b2" stroke-opacity=".22" />
-  </g>
-  <g fill="none" stroke="#e6edf3" stroke-width="1" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="24" viewBox="0 0 146 24" role="img" aria-label="Visualize: Demo">
+<title>Visualize: Demo</title>
+<defs><clipPath id="shape"><rect width="146" height="24" rx="5"/></clipPath></defs>
+<g clip-path="url(#shape)">
+<path fill="#f7f9fc" d="M0 0h90v24H0z"/>
+<path fill="#eadff9" d="M90 0h56v24H90z"/>
+<path d="M90 4v16" stroke="#6d4399" stroke-opacity=".12"/>
+<rect x=".5" y=".5" width="145" height="23" rx="4.5" fill="none" stroke="#6d4399" stroke-opacity=".24"/>
+</g>
+<g xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#6d4399" stroke-width="1" stroke-linejoin="round" transform="translate(2 2)">
     <path d="M4 10s2.8-4.5 7-4.5 7 4.5 7 4.5-2.8 4.5-7 4.5S4 10 4 10z" />
     <circle cx="11" cy="10" r="2.3" />
   </g>
-  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
-    <g fill="#f4f7f5">
-      <text x="51" y="14">Visualize</text>
-      <text x="115" y="14">Demo</text>
-    </g>
-  </g>
-</svg>
+  
+<g font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" text-anchor="middle">
+<text x="53.0" y="16" fill="#465267" font-weight="500">Visualize</text>
+<text x="118.0" y="16" fill="#6d4399" font-weight="600">Demo</text>
+</g></svg>
