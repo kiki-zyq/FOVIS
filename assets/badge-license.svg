@@ -1,7 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="115" height="20" viewBox="0 0 115 20" role="img" aria-label="License: MIT">
   <title>License: MIT</title>
-  <defs><linearGradient id="shine" x2="0" y2="100%"><stop stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient><clipPath id="round"><rect width="115" height="20" rx="3"/></clipPath></defs>
-  <g clip-path="url(#round)"><path fill="#555" d="M0 0h77v20H0z"/><path fill="#55964b" d="M77 0h38v20H77z"/><path fill="url(#shine)" d="M0 0h115v20H0z"/></g>
-  <g fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5 16 5.5v4c0 3-2.3 5.2-5 6.8-2.7-1.6-5-3.8-5-6.8v-4z"/><path d="m8.5 9.8 1.7 1.7 3.3-3.5"/></g>
-  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle"><g fill="#000" opacity=".3"><text x="47" y="15">License</text><text x="96" y="15">MIT</text></g><g fill="#fff"><text x="47" y="14">License</text><text x="96" y="14">MIT</text></g></g>
+  <defs>
+    <clipPath id="round">
+      <rect width="115" height="20" rx="3" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <path fill="#303a36" d="M0 0h77v20H0z" />
+    <path fill="#58665f" d="M77 0h38v20H77z" />
+    <rect x=".5" y=".5" width="114" height="19" rx="2.5" fill="none" stroke="#a5b8ad" stroke-opacity=".22" />
+  </g>
+  <g fill="none" stroke="#e5ede8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 3.5 16 5.5v4c0 3-2.3 5.2-5 6.8-2.7-1.6-5-3.8-5-6.8v-4z" />
+    <path d="m8.5 9.8 1.7 1.7 3.3-3.5" />
+  </g>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <g fill="#f4f7f5">
+      <text x="47" y="14">License</text>
+      <text x="96" y="14">MIT</text>
+    </g>
+  </g>
 </svg>

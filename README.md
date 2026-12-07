@@ -13,7 +13,7 @@
   &nbsp;
   <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="20">
   &nbsp;
-  <img src="assets/badge-model.svg" alt="Model: pending" height="20">
+  <a href="https://huggingface.co/kiki041126/fovis"><img src="assets/badge-model.svg" alt="Model: FOVIS on Hugging Face" height="20"></a>
   &nbsp;
   <a href="#visualization"><img src="assets/badge-visualize.svg" alt="Visualize: Demo" height="20"></a>
   &nbsp;
