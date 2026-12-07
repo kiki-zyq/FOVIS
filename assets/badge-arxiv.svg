@@ -11,7 +11,7 @@
     <path d="m7 4 9 12M15 4l-8 12" stroke-width="1.2" />
     <path d="m6 4 3 1M13 15l3 1" stroke-width=".8" />
   </g>
-  
+
 <g font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" text-anchor="middle">
 <text x="41.5" y="16" fill="#465267" font-weight="500">arXiv</text>
 <text x="79.0" y="16" fill="#963f55" font-weight="600">—</text>
