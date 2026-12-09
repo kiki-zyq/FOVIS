@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="94" height="24" viewBox="0 0 94 24" role="img" aria-label="arXiv: pending">
-<title>arXiv: pending</title>
-<defs><clipPath id="shape"><rect width="94" height="24" rx="5"/></clipPath></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="24" viewBox="0 0 148 24" role="img" aria-label="arXiv: 2612.13625">
+<title>arXiv: 2612.13625</title>
+<defs><clipPath id="shape"><rect width="148" height="24" rx="5"/></clipPath></defs>
 <g clip-path="url(#shape)">
 <path fill="#f7f9fc" d="M0 0h64v24H0z"/>
-<path fill="#f9dee4" d="M64 0h30v24H64z"/>
+<path fill="#f9dee4" d="M64 0h84v24H64z"/>
 <path d="M64 4v16" stroke="#963f55" stroke-opacity=".12"/>
-<rect x=".5" y=".5" width="93" height="23" rx="4.5" fill="none" stroke="#963f55" stroke-opacity=".24"/>
+<rect x=".5" y=".5" width="147" height="23" rx="4.5" fill="none" stroke="#963f55" stroke-opacity=".24"/>
 </g>
 <g xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#963f55" stroke-linecap="round" transform="translate(2 2)">
     <path d="m7 4 9 12M15 4l-8 12" stroke-width="1.2" />
@@ -14,5 +14,5 @@
 
 <g font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" text-anchor="middle">
 <text x="41.5" y="16" fill="#465267" font-weight="500">arXiv</text>
-<text x="79.0" y="16" fill="#963f55" font-weight="600">—</text>
+<text x="106" y="16" fill="#963f55" font-weight="600">2612.13625</text>
 </g></svg>

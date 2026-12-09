@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://kiki-zyq.github.io/fovis-project-page/"><img src="assets/badge-webpage.svg" alt="Webpage: FOVIS" height="24"></a>
   &nbsp;
-  <img src="assets/badge-arxiv.svg" alt="arXiv: pending" height="24">
+  <a href="https://arxiv.org/abs/2612.13625"><img src="assets/badge-arxiv.svg" alt="arXiv: 2612.13625" height="24"></a>
   &nbsp;
   <a href="https://huggingface.co/kiki041126/fovis"><img src="assets/badge-model.svg" alt="Model: FOVIS on Hugging Face" height="24"></a>
   &nbsp;
@@ -115,7 +115,8 @@ If you find this work useful, please cite our paper:
   author={Zhou, Yunqi and Jiang, Chengjie and Zheng, Haowen and Wang, Xitian
           and Xu, Shouzheng and Long, Zexing and Shi, Letian and Fan, Xiaofeng
           and Yan, Jiafeng and Zhao, Sihang and Yuan, Chun and Li, Jing},
-  journal={},
-  year={2026}
+  journal={arXiv preprint arXiv:2612.13625},
+  year={2026},
+  url={https://arxiv.org/abs/2612.13625}
 }
 ```
