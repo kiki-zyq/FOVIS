@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="124" height="24" viewBox="0 0 124 24" role="img" aria-label="Model: FOVIS">
+<svg xmlns="http://www.w3.org/2000/svg" width="106" height="24" viewBox="0 0 106 24" role="img" aria-label="Model: FOVIS">
 <title>Model: FOVIS</title>
-<defs><clipPath id="shape"><rect width="124" height="24" rx="5"/></clipPath></defs>
+<defs><clipPath id="shape"><rect width="106" height="24" rx="5"/></clipPath></defs>
 <g clip-path="url(#shape)">
-<path fill="#f7f9fc" d="M0 0h70v24H0z"/>
-<path fill="#faeac7" d="M70 0h54v24H70z"/>
-<path d="M70 4v16" stroke="#8b5b12" stroke-opacity=".12"/>
-<rect x=".5" y=".5" width="123" height="23" rx="4.5" fill="none" stroke="#8b5b12" stroke-opacity=".24"/>
+<path fill="#f7f9fc" d="M0 0h60v24H0z"/>
+<path fill="#faeac7" d="M60 0h46v24H60z"/>
+<path d="M60 4v16" stroke="#8b5b12" stroke-opacity=".12"/>
+<rect x=".5" y=".5" width="105" height="23" rx="4.5" fill="none" stroke="#8b5b12" stroke-opacity=".24"/>
 </g>
 <text x="6" y="16.5" font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif" font-size="13">🤗</text>
 <g font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" text-anchor="middle">
-<text x="45.0" y="16" fill="#465267" font-weight="500">Model</text>
-<text x="97.0" y="16" fill="#8b5b12" font-weight="600">FOVIS</text>
+<text x="40" y="16" fill="#465267" font-weight="500">Model</text>
+<text x="83" y="16" fill="#8b5b12" font-weight="600">FOVIS</text>
 </g></svg>
